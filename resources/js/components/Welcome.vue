@@ -26,8 +26,8 @@ function startBooking() {
         Đặt chỗ làm việc <span class="arrow">→</span>
       </button>
       <div class="price-info mt-3">
-        1 giờ từ 50,000đ · Gói ngày 150,000đ<br />
-        Bao gồm đồ uống và in ấn
+        Chỗ ngồi từ 50.000đ/ngày · 1.200.000đ/tháng<br />
+        Bao gồm nước mát, WiFi và điều hoà
       </div>
     </div>
   </div>

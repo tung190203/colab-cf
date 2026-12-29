@@ -39,7 +39,7 @@ import QRCheckIn from '../components/staff/QRCheckIn.vue';
 
 const routes = [
   // ─── Public routes (customer flow) ─────────────────────────────────────────
-  { path: '/', component: Welcome, name: 'Welcome' },
+  { path: '/goi-mon', component: Welcome, name: 'Welcome', meta: { public: true } },
   { path: '/login', component: Auth, name: 'Auth' },
   { path: '/package', component: BookingMain, name: 'BookingMain' },
   { path: '/table', redirect: '/package' },
@@ -123,7 +123,7 @@ router.beforeEach((to, from, next) => {
   }
 
   // ─── Handle legacy customer routes ──────────────────────────────────────────
-  const publicPaths = ['/', '/login', '/new-bookings', '/add-member', '/list-member', '/admin/login'];
+  const publicPaths = ['/', '/goi-mon', '/login', '/new-bookings', '/add-member', '/list-member', '/admin/login'];
   const publicNames = ['Welcome', 'Auth', 'AdminLogin'];
 
   if (publicNames.includes(to.name) || publicPaths.includes(to.path) || to.meta.public) {

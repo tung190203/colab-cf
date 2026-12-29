@@ -12,12 +12,12 @@
     "src": "resources/images/logo.png"
   },
   "resources/js/app.js": {
-    "file": "assets/app-CoH5otGJ.js",
+    "file": "assets/app-ChIBtr9O.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "css": [
-      "assets/app-CrUOVHLZ.css"
+      "assets/app-C9tHR6CV.css"
     ],
     "assets": [
       "assets/logo-rouzRcj0.png"

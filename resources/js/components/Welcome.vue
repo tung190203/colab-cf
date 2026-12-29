@@ -1,10 +1,11 @@
 <script setup>
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
+const route = useRoute();
 const router = useRouter();
 
 function startBooking() {
-  router.push('/login');
+  router.push({ path: '/login', query: route.query });
 }
 </script>
 

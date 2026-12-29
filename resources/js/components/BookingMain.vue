@@ -24,6 +24,7 @@ const {
   fetchServices,
   toggleExtra,
   updateQuantity,
+  recalculateFree,
   formatVND,
   formatCategoryName,
   start_time,
@@ -141,6 +142,7 @@ function tagStyle(tag) {
 function selectPackageWithBonus(pkg) {
   selectPackage(pkg);
   sessionStorage.setItem('freeDrinks', Number(pkg.free_drinks_count) || 0);
+  recalculateFree();
   
   // Update end time based on package duration
   if (start_time.value) {
@@ -155,7 +157,10 @@ function switchFloor(floor) {
   if (floor === 2) {
     // Floor 2 has no package → no free drinks
     sessionStorage.setItem('freeDrinks', '0');
+  } else {
+    sessionStorage.setItem('freeDrinks', Number(selectedPackage.value?.free_drinks_count) || 0);
   }
+  recalculateFree();
 }
 
 function openTimePopup(table) {
@@ -322,12 +327,15 @@ const displayTables = computed(() => {
       <!-- SECTION 1: GÓI LÀM VIỆC -->
       <section id="section-packages" class="card section-card mb-4" :class="{ 'opacity-75': selectedFloor === 2 }">
         <div class="card-body p-4">
-          <div class="section-header d-flex justify-content-between align-items-center mb-4">
+          <div class="section-header d-flex justify-content-between align-items-center mb-2">
             <h3 class="section-title mb-0">GÓI LÀM VIỆC (DÀNH CHO TẦNG 1)</h3>
             <span v-if="selectedFloor === 2" class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill font-weight-bold">
               Tầng 2 dùng đơn giá riêng (Không cần chọn gói)
             </span>
           </div>
+          <p class="text-muted small mb-4">
+            Gói bao gồm nước mát, WiFi và điều hoà. Gói tháng thanh toán 1 lần. Đồ uống tính riêng theo menu.
+          </p>
 
           <div v-if="selectedFloor === 2" class="alert alert-success border-0 bg-emerald-50 text-dark p-3 mb-4 rounded-3 d-flex align-items-center gap-2">
             <span class="fs-5 text-success">✦</span>
@@ -348,20 +356,17 @@ const displayTables = computed(() => {
                   :class="{ 'active': selectedPackage?.id === pkg.id }"
                   @click="selectPackageWithBonus(pkg)"
                 >
-                  <div v-if="pkg.name.includes('2 giờ')" class="badge-popular">PHỔ BIẾN</div>
                   <div class="card-body p-3">
                     <div class="d-flex justify-content-between align-items-start mb-2">
                       <div>
                         <h4 class="pkg-name mb-1">{{ pkg.name }}</h4>
-                        <div class="pkg-price">{{ formatVND(pkg.price) }}</div>
+                        <div class="pkg-price">
+                          {{ formatVND(pkg.price) }}<span class="fw-normal text-muted small">/{{ pkg.duration >= 43200 ? 'tháng' : 'ngày' }}</span>
+                        </div>
                       </div>
                     </div>
                     <div class="pkg-features">
-                      <div v-if="pkg.name.includes('1 giờ')">1 đồ uống · 3 trang in</div>
-                      <div v-else-if="pkg.name.includes('2 giờ')">1 đồ uống · 5 trang in</div>
-                      <div v-else-if="pkg.name.includes('Nửa ngày')">Bánh nhẹ · 1 đồ uống · Pantry</div>
-                      <div v-else-if="pkg.name.includes('Cả ngày')">Bánh nhẹ · 1 đồ uống · Pantry · Nơi riêng</div>
-                      <div v-else>{{ pkg.durationLabel }}</div>
+                      <div>{{ pkg.duration_label || 'Nước mát, WiFi, điều hoà' }}</div>
                     </div>
                   </div>
                 </div>
@@ -446,10 +451,11 @@ const displayTables = computed(() => {
       <section id="section-extras" class="card section-card mb-4">
         <div class="card-body p-4">
           <div class="section-header d-flex justify-content-between align-items-center mb-4">
-            <h3 class="section-title">MENU ĐỒ UỐNG</h3>
+            <h3 class="section-title mb-0">MENU ĐỒ UỐNG</h3>
             <div v-if="getFreeDrinksCount() > 0" class="free-badge">
               {{ getFreeDrinksCount() }} ly miễn phí ✦
             </div>
+            <span v-else class="text-muted small">Tính riêng theo menu</span>
           </div>
 
           <!-- Categories Filter -->
@@ -532,7 +538,12 @@ const displayTables = computed(() => {
               </template>
             </div>
             <div class="text-muted small">
-              {{ start_time?.split('T')[1] }} ➞ {{ end_time?.split('T')[1] }}
+              <template v-if="selectedFloor === 1 && selectedPackage?.duration >= 43200">
+                1 tháng · Thanh toán 1 lần
+              </template>
+              <template v-else>
+                {{ start_time?.split('T')[1] }} ➞ {{ end_time?.split('T')[1] }}
+              </template>
             </div>
           </div>
           <div class="action-right d-flex flex-column align-items-end">

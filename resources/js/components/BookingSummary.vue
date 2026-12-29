@@ -54,7 +54,7 @@ async function pay(method) {
     }
 
     const payload = {
-      package_id: selectedPackage.value?.id || 1,
+      package_id: selectedPackage.value?.id || null,
       table: selectedTable.value,
       start_time: toVietnamDatetime(start_time.value),
       end_time: toVietnamDatetime(end_time.value),
@@ -131,7 +131,9 @@ function formatTimeRange(start, end) {
   const s = new Date(start), e = new Date(end);
 
   const timeRange = `${s.toLocaleTimeString('en-US', o)} - ${e.toLocaleTimeString('en-US', o)}`;
-  const day = s.toLocaleDateString('vi-VN');
+  const startDay = s.toLocaleDateString('vi-VN');
+  const endDay = e.toLocaleDateString('vi-VN');
+  const day = startDay === endDay ? startDay : `${startDay} - ${endDay}`;
 
   return { timeRange, day };
 }
@@ -204,13 +206,13 @@ function callHotline() {
             
             <div class="summary-item highlight mt-3 border-top pt-3">
               <span class="label">{{ selectedFloor === 2 ? 'Giá phòng / chỗ Tầng 2' : 'Giá gói' }}</span>
-              <span class="value">{{ selectedFloor === 2 ? formatVND(floor2CustomPrice) : (usesExtraOnlyPricing ? 'Không tính khi có gọi món' : (formatVND(selectedPackage?.price) ?? '-')) }}</span>
+              <span class="value">{{ selectedFloor === 2 ? formatVND(floor2CustomPrice) : (selectedPackage ? formatVND(selectedPackage.price) : '-') }}</span>
             </div>
 
             <div v-if="extras.length" class="extras-list mt-2">
               <div v-for="(e, i) in extras" :key="i" class="summary-item extra-item">
                 <span class="label ms-2 text-muted">{{ e.name }} x{{ e.quantity }}</span>
-                <span class="value" :class="{ 'text-success': !usesExtraOnlyPricing && e.totalPrice === 0 }">
+                <span class="value" :class="{ 'text-success': extraLinePrice(e) === 0 }">
                   {{ extraLinePrice(e) > 0 ? formatVND(extraLinePrice(e)) : 'Miễn phí' }}
                 </span>
               </div>

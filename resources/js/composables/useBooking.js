@@ -235,23 +235,14 @@ const extras = computed(() => {
   return list;
 });
 
-const usesExtraOnlyPricing = computed(() => {
-  const hasPaidExtras = extras.value.some((e) => Number(e.price || 0) > 0);
-  const hasZeroPriceExtras = extras.value.some((e) => Number(e.price || 0) === 0);
-  // Do not switch to extra-only pricing if package free drinks are being applied
-  const hasPackageFreeApplied = extras.value.some((e) => (e.freeApplied || 0) > 0);
-  return hasPaidExtras && !hasZeroPriceExtras && !hasPackageFreeApplied;
-});
+const usesExtraOnlyPricing = computed(() => false);
 
 function extraLinePrice(e) {
   // If recalculateFree has computed totalPrice (accounts for free drink allowance), use it
   if (typeof e.totalPrice !== 'undefined') {
     return Number(e.totalPrice) || 0;
   }
-  if (usesExtraOnlyPricing.value) {
-    return Number(e.price || 0) * (e.quantity || 1);
-  }
-  return 0;
+  return Number(e.price || 0) * (e.quantity || 1);
 }
 
 const floor2CustomPrice = ref(0);
@@ -272,10 +263,10 @@ const total = computed(() => {
   }
 
   // ── FLOOR 1 ──────────────────────────────────────────────────────────────
-  // Package-based pricing with free drinks allowance. Original logic untouched.
+  // Package price + drinks priced separately according to menu (minus any free_drinks_count if > 0).
   let s = 0;
-  if (selectedPackage.value && !usesExtraOnlyPricing.value) {
-    s += selectedPackage.value.price;
+  if (selectedPackage.value) {
+    s += Number(selectedPackage.value.price) || 0;
   }
   extras.value.forEach((e) => {
     s += extraLinePrice(e);
@@ -451,15 +442,39 @@ async function fetchPackages() {
         }
       }
     }
+    const formatDurationText = (duration) => {
+      const mins = Number(duration) || 0;
+      if (mins >= 43200) return '1 tháng (30 ngày)';
+      if (mins >= 480) return '1 ngày';
+      if (mins >= 60 && mins % 60 === 0) return `${mins / 60} giờ`;
+      return `${mins} phút`;
+    };
+
+    const allActivePackages = [];
     Object.entries(data).forEach(([category, list]) => {
       if (allowedCategory && category !== allowedCategory) return;
-      packages.value[category] = list.map((pkg) => ({
+      const mapped = list.map((pkg) => ({
         ...pkg,
-        durationLabel: `${pkg.duration} phút`,
-        price: pkg.price || 0,
+        durationLabel: formatDurationText(pkg.duration),
+        price: Number(pkg.price) || 0,
         free_drinks_count: Number(pkg.free_drinks_count) || 0,
       }));
+      packages.value[category] = mapped;
+      allActivePackages.push(...mapped);
     });
+
+    // Clear stale package from sessionStorage if deactivated, or refresh with latest price/fields
+    if (selectedPackage.value) {
+      const freshPkg = allActivePackages.find((p) => p.id === selectedPackage.value.id);
+      if (freshPkg) {
+        selectedPackage.value = freshPkg;
+        sessionStorage.setItem('freeDrinks', Number(freshPkg.free_drinks_count) || 0);
+      } else {
+        selectedPackage.value = null;
+        sessionStorage.setItem('freeDrinks', '0');
+      }
+      recalculateFree();
+    }
   } catch (error) {
     console.error('Error loading packages:', error);
   }
@@ -581,6 +596,7 @@ export function useBooking() {
     selectTable,
     toggleExtra,
     updateQuantity,
+    recalculateFree,
     extras,
     usesExtraOnlyPricing,
     extraLinePrice,

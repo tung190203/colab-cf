@@ -82,16 +82,10 @@ class BookingController extends Controller
         // Tính tổng tiền
         $package = Package::find($packageId);
         $hasExtras = !empty($validated['extras']);
-        $selectedExtras = collect($validated['extras'] ?? [])
-            ->map(fn($srv) => Extra::find($srv['id']))
-            ->filter();
-        $hasPaidExtras = $selectedExtras->contains(fn($extra) => (int) $extra->price > 0);
-        $hasZeroPriceExtras = $selectedExtras->contains(fn($extra) => (int) $extra->price === 0);
-        $useExtraOnlyPricing = $hasPaidExtras && !$hasZeroPriceExtras;
-        $total = $useExtraOnlyPricing ? 0 : ($package ? $package->price : 0);
+        $isFloor2 = $selectedTable && ($selectedTable->floor == 2 || in_array($selectedTable->category, ['meeting_room', 'vip_room', 'box_room']));
 
-        // Floor 2 Pricing logic override
-        if ($selectedTable && ($selectedTable->floor == 2 || in_array($selectedTable->category, ['meeting_room', 'vip_room', 'box_room']))) {
+        // Floor 2 Pricing logic override vs Floor 1 Package pricing
+        if ($isFloor2) {
             $start = Carbon::parse($startTime);
             $end = Carbon::parse($validated['end_time']);
             if ($validated['mode_booking'] === 'seat') {
@@ -104,9 +98,16 @@ class BookingController extends Controller
                 $diffMinutes = max(1, $start->diffInMinutes($end));
                 $blocks = (int) ceil($diffMinutes / 180);
                 $total = $blockPrice * $blocks;
+            } else {
+                $total = 0;
             }
+        } else {
+            $total = $package ? (int) $package->price : 0;
         }
+
         $serviceQuantities = [];
+        $freeDrinksLeft = (!$isFloor2 && $package) ? (int) ($package->free_drinks_count ?? 0) : 0;
+        $excludeFreeCategories = ['desserts', 'services', 'office_services', 'other_services'];
 
         if ($hasExtras) {
             foreach ($validated['extras'] as $srv) {
@@ -115,7 +116,13 @@ class BookingController extends Controller
                     $quantity = (int) $srv['quantity'];
                     $freeApplied = 0;
 
-                    $lineTotal = $useExtraOnlyPricing ? $quantity * $extra->price : 0;
+                    if ($freeDrinksLeft > 0 && !in_array($extra->category, $excludeFreeCategories, true)) {
+                        $freeApplied = min($quantity, $freeDrinksLeft);
+                        $freeDrinksLeft -= $freeApplied;
+                    }
+
+                    $payableQty = max(0, $quantity - $freeApplied);
+                    $lineTotal = $payableQty * (int) $extra->price;
                     $total += $lineTotal;
 
                     $serviceQuantities[$srv['id']] = [
@@ -133,7 +140,7 @@ class BookingController extends Controller
         DB::beginTransaction();
         try {
             $booking = Booking::create([
-                'package_id' => $validated['package_id'],
+                'package_id' => $packageId,
                 'table_id' => $tableId,
                 'start_time' => $startTime,
                 'end_time' => Carbon::parse($validated['end_time'])->format('Y-m-d H:i:s'),

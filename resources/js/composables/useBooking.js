@@ -424,7 +424,7 @@ async function fetchPackages() {
     if (!res.ok) throw new Error('Failed to fetch packages');
     const data = await res.json();
     Object.keys(packages.value).forEach((k) => delete packages.value[k]);
-    const tableCode = param.get('table');
+    const tableCode = param.get('table') || param.get('ban');
     let allowedCategory = null;
     if (tableCode) {
       const allTables = Object.entries(tables.value).flatMap(([cat, arr]) =>
@@ -565,7 +565,7 @@ const filteredTables = computed(() => {
 });
 
 function selectTableFromUrl() {
-  const tq = param.get('table');
+  const tq = param.get('table') || param.get('ban');
   if (!tq || tq.toLowerCase() === 'reception') return;
   const allTables = Object.entries(tables.value).flatMap(([category, arr]) =>
     arr.map((t) => ({ ...t, category }))

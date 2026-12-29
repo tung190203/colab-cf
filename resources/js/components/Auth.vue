@@ -34,7 +34,7 @@ function goNext() {
 }
 
 function goBack() {
-  router.push("/");
+  router.push('/goi-mon');
 }
 
 onMounted(async () => {

@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Allow: /
+Allow: /khong-gian-lam-viec-ba-dinh
+Allow: /phong-hop
+Allow: /phong-hoc-workshop
+Allow: /bang-gia
+
+Sitemap: https://colabspace.vn/sitemap.xml

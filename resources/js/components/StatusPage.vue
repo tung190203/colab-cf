@@ -41,7 +41,7 @@ onMounted(async () => {
 
 function goHome() {
   resetAll();
-  router.push('/');
+  router.push('/goi-mon');
 }
 
 function copyToClipboard(text) {

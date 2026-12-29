@@ -104,12 +104,12 @@ async function handleLogin() {
                 </div>
 
                 <div class="al-back">
-                    <router-link to="/" class="al-back-link">
+                    <a href="/" class="al-back-link">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
                             <path d="M19 12H5M12 19l-7-7 7-7"/>
                         </svg>
                         Về trang chủ
-                    </router-link>
+                    </a>
 
                     <button class="al-qr-toggle" type="button" @click="showQr = !showQr">
                         {{ showQr ? 'Ẩn mã QR' : 'Hiển thị mã QR' }}
